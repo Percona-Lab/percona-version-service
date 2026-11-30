@@ -156,6 +156,63 @@ func TestPSFilter(t *testing.T) {
 	}
 }
 
+func TestPGFilter(t *testing.T) {
+	// mirrors the pg-operator 3.1.1 matrix: 18 carries a recommended image,
+	// the freshly added 19 major is available only
+	matrix := func() map[string]*pbVersion.Version {
+		return map[string]*pbVersion.Version{
+			"19.0.1-2":  {Status: pbVersion.Status_available},
+			"18.7.1-2":  {Status: pbVersion.Status_recommended},
+			"18.6.1-3":  {Status: pbVersion.Status_available},
+			"17.12.1-2": {Status: pbVersion.Status_recommended},
+		}
+	}
+
+	tests := map[string]struct {
+		versions map[string]*pbVersion.Version
+		apply    string
+		current  string
+		expected string
+	}{
+		"recommended stays on the latest recommended major": {
+			versions: matrix(), apply: "recommended", current: "", expected: "18.7.1-2",
+		},
+		"latest picks the newest major": {
+			versions: matrix(), apply: "latest", current: "", expected: "19.0.1-2",
+		},
+		"18 recommended": {
+			versions: matrix(), apply: "recommended", current: "18.6.1-3", expected: "18.7.1-2",
+		},
+		"17 recommended": {
+			versions: matrix(), apply: "recommended", current: "17", expected: "17.12.1-2",
+		},
+		"19 recommended falls back to the newest 19": {
+			versions: matrix(), apply: "recommended", current: "19.0", expected: "19.0.1-2",
+		},
+		"19 latest": {
+			versions: matrix(), apply: "latest", current: "19.0", expected: "19.0.1-2",
+		},
+		"disabled images are skipped in the fallback": {
+			versions: map[string]*pbVersion.Version{
+				"19.0.2-1": {Status: pbVersion.Status_disabled},
+				"19.0.1-2": {Status: pbVersion.Status_available},
+				"18.7.1-2": {Status: pbVersion.Status_recommended},
+			},
+			apply: "recommended", current: "19.0", expected: "19.0.1-2",
+		},
+	}
+
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			err := pgFilter(tt.versions, tt.apply, tt.current)
+			require.NoError(t, err)
+			require.Len(t, tt.versions, 1)
+			_, ok := tt.versions[tt.expected]
+			assert.True(t, ok, "expected %s, got %v", tt.expected, keysOf(tt.versions))
+		})
+	}
+}
+
 func keysOf(m map[string]*pbVersion.Version) []string {
 	k := make([]string, 0, len(m))
 	for v := range m {
