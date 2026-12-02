@@ -144,13 +144,28 @@ func pgFilter(versions map[string]*pbVersion.Version, apply string, current stri
 		return status.Error(codes.Internal, "no versions to filter")
 	}
 
+	apply = strings.ToLower(apply)
+
 	keys := make([]string, 0, len(versions))
 	for k, v := range versions {
-		if strings.ToLower(apply) == recommended && v.Status != pbVersion.Status_recommended {
+		if apply == recommended && v.Status != pbVersion.Status_recommended {
 			continue
 		}
 
 		keys = append(keys, k)
+	}
+
+	currentVer := majorMinorRegexp.FindString(current)
+
+	// A PostgreSQL major can be offered before any of its images is promoted to
+	// recommended, e.g. right after 19 is added next to 18. Asking for
+	// recommended on that major must not fail, so fall back to every image of
+	// the major and pick its newest one.
+	if apply == recommended && currentVer != "" && !hasMajor(keys, currentVer) {
+		keys = keys[:0]
+		for k := range versions {
+			keys = append(keys, k)
+		}
 	}
 
 	sorted, err := sortedPGImageVersionsDesc(keys)
@@ -158,13 +173,9 @@ func pgFilter(versions map[string]*pbVersion.Version, apply string, current stri
 		return status.Errorf(codes.Internal, "failed to sort versions: %v", err)
 	}
 
-	apply = strings.ToLower(apply)
-
 	if (apply == recommended || apply == latest) && current == "" {
 		return deleteOtherBut(sorted[0].Original(), versions)
 	}
-
-	currentVer := majorMinorRegexp.FindString(current)
 
 	desired := apply //assume version number
 	if apply == recommended || apply == latest {
@@ -563,6 +574,27 @@ func hasBranch(versions []string, ver string) bool {
 		}
 
 		if s.Major() == c.Major() && s.Minor() == c.Minor() {
+			return true
+		}
+	}
+
+	return false
+}
+
+// hasMajor reports whether any of the given versions has the same major as ver.
+func hasMajor(versions []string, ver string) bool {
+	c, err := semver.NewVersion(ver)
+	if err != nil {
+		return false
+	}
+
+	for _, v := range versions {
+		s, err := semver.NewVersion(v)
+		if err != nil {
+			continue
+		}
+
+		if s.Major() == c.Major() {
 			return true
 		}
 	}
