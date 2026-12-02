@@ -42,7 +42,7 @@
           },
           "18.6-community": {
             "image_path": "percona/percona-postgresql-operator:pgbackrest2.59.1-1-community",
-            "status": "available",
+            "status": "disabled",
             "critical": false,
             "image_hash": "b9ebeb49c783538ed76754303d29a06c743bb72ddd397cc2bec55bfbd8a655b5",
             "image_hash_arm64": "f7e9f16295f259c8d0af37f190e755908042d3a71a7da609064846099c8bab43"
@@ -84,7 +84,7 @@
           },
           "17.11-community": {
             "image_path": "percona/percona-postgresql-operator:pgbackrest2.59.1-1-community",
-            "status": "available",
+            "status": "disabled",
             "critical": false,
             "image_hash": "b9ebeb49c783538ed76754303d29a06c743bb72ddd397cc2bec55bfbd8a655b5",
             "image_hash_arm64": "f7e9f16295f259c8d0af37f190e755908042d3a71a7da609064846099c8bab43"
@@ -126,7 +126,7 @@
           },
           "16.15-community": {
             "image_path": "percona/percona-postgresql-operator:pgbackrest2.59.1-1-community",
-            "status": "available",
+            "status": "disabled",
             "critical": false,
             "image_hash": "b9ebeb49c783538ed76754303d29a06c743bb72ddd397cc2bec55bfbd8a655b5",
             "image_hash_arm64": "f7e9f16295f259c8d0af37f190e755908042d3a71a7da609064846099c8bab43"
@@ -168,7 +168,7 @@
           },
           "15.19-community": {
             "image_path": "percona/percona-postgresql-operator:pgbackrest2.59.1-1-community",
-            "status": "available",
+            "status": "disabled",
             "critical": false,
             "image_hash": "b9ebeb49c783538ed76754303d29a06c743bb72ddd397cc2bec55bfbd8a655b5",
             "image_hash_arm64": "f7e9f16295f259c8d0af37f190e755908042d3a71a7da609064846099c8bab43"
@@ -210,7 +210,7 @@
           },
           "14.24-community": {
             "image_path": "percona/percona-postgresql-operator:pgbackrest2.59.1-1-community",
-            "status": "available",
+            "status": "disabled",
             "critical": false,
             "image_hash": "b9ebeb49c783538ed76754303d29a06c743bb72ddd397cc2bec55bfbd8a655b5",
             "image_hash_arm64": "f7e9f16295f259c8d0af37f190e755908042d3a71a7da609064846099c8bab43"
@@ -271,7 +271,7 @@
           },
           "18.6-community": {
             "image_path": "percona/percona-postgresql-operator:postgresql18.6-1-community-ubi9",
-            "status": "available",
+            "status": "disabled",
             "critical": false,
             "image_hash": "cdd0654da7ee1ec2b9cfb5c4d9370101f31d967177095d21851179aac01c1b57",
             "image_hash_arm64": "8d37579f58b5568f28bfd2bb0cbcf697c5600e597eb6fca1de9423cfd534c832"
@@ -312,7 +312,7 @@
           },
           "17.11-community": {
             "image_path": "percona/percona-postgresql-operator:postgresql17.11-1-community-ubi9",
-            "status": "available",
+            "status": "disabled",
             "critical": false,
             "image_hash": "c54d5889e89a05f7cbe0fa47e235672bede3494732c5aef915ce3ff895bf0c5c",
             "image_hash_arm64": "86d05cb82b7993cc44fc0a7753cf1d4497efcd68eff93729aead6ba69626a72d"
@@ -353,7 +353,7 @@
           },
           "16.15-community": {
             "image_path": "percona/percona-postgresql-operator:postgresql16.15-1-community-ubi9",
-            "status": "available",
+            "status": "disabled",
             "critical": false,
             "image_hash": "b683894e6ebfa71e679557226a0b13a828bdd7a5e9ae8ed9edc9ed6e4d6dbc93",
             "image_hash_arm64": "1c593b7565ef1aeaf476ac4b2652c1cf18781694aa822c325786288255b47747"
@@ -394,7 +394,7 @@
           },
           "15.19-community": {
             "image_path": "percona/percona-postgresql-operator:postgresql15.19-1-community-ubi9",
-            "status": "available",
+            "status": "disabled",
             "critical": false,
             "image_hash": "c011e946b0fb7759f485d06ff6401e0afa4fc08b1c92323cc36a355b22503e90",
             "image_hash_arm64": "a220533c0d97548667c6f9e76a732c960715f1ad0e47d13ac9be3584f389c397"
@@ -435,7 +435,7 @@
           },
           "14.24-community": {
             "image_path": "percona/percona-postgresql-operator:postgresql14.24-1-community-ubi9",
-            "status": "available",
+            "status": "disabled",
             "critical": false,
             "image_hash": "c0564bfaaf8a5e035d43ab943412fb57a6a9e409081f8615d4cb4a7a380c06fd",
             "image_hash_arm64": "5292b47abb4b24779d3b4a428b4670f98cdbac7886f6d3ad308ca3349d10d98b"
@@ -479,7 +479,7 @@
           },
           "18.6-community": {
             "image_path": "percona/percona-postgresql-operator:pgbouncer1.25.2-43-community",
-            "status": "available",
+            "status": "disabled",
             "critical": false,
             "image_hash": "0930231e5a4b0d1afff20cdc1d70e6345e01f024a7baaa49f9f38940b72dbfbe",
             "image_hash_arm64": "5070b7bcc70df1736b5505f23f6da909b9132037deb4b068df170a822a5522e3"
@@ -521,7 +521,7 @@
           },
           "17.11-community": {
             "image_path": "percona/percona-postgresql-operator:pgbouncer1.25.2-43-community",
-            "status": "available",
+            "status": "disabled",
             "critical": false,
             "image_hash": "0930231e5a4b0d1afff20cdc1d70e6345e01f024a7baaa49f9f38940b72dbfbe",
             "image_hash_arm64": "5070b7bcc70df1736b5505f23f6da909b9132037deb4b068df170a822a5522e3"
@@ -563,7 +563,7 @@
           },
           "16.15-community": {
             "image_path": "percona/percona-postgresql-operator:pgbouncer1.25.2-43-community",
-            "status": "available",
+            "status": "disabled",
             "critical": false,
             "image_hash": "0930231e5a4b0d1afff20cdc1d70e6345e01f024a7baaa49f9f38940b72dbfbe",
             "image_hash_arm64": "5070b7bcc70df1736b5505f23f6da909b9132037deb4b068df170a822a5522e3"
@@ -605,7 +605,7 @@
           },
           "15.19-community": {
             "image_path": "percona/percona-postgresql-operator:pgbouncer1.25.2-43-community",
-            "status": "available",
+            "status": "disabled",
             "critical": false,
             "image_hash": "0930231e5a4b0d1afff20cdc1d70e6345e01f024a7baaa49f9f38940b72dbfbe",
             "image_hash_arm64": "5070b7bcc70df1736b5505f23f6da909b9132037deb4b068df170a822a5522e3"
@@ -647,7 +647,7 @@
           },
           "14.24-community": {
             "image_path": "percona/percona-postgresql-operator:pgbouncer1.25.2-43-community",
-            "status": "available",
+            "status": "disabled",
             "critical": false,
             "image_hash": "0930231e5a4b0d1afff20cdc1d70e6345e01f024a7baaa49f9f38940b72dbfbe",
             "image_hash_arm64": "5070b7bcc70df1736b5505f23f6da909b9132037deb4b068df170a822a5522e3"
