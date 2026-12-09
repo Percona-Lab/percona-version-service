@@ -90,13 +90,6 @@
             "critical": false,
             "image_hash": "d131a4375c3e669f97da6cdf5eef847099c731fd956341345f37e6e6fb68d699",
             "image_hash_arm64": "6bc8ee24a7e60ec8ef32002165584320b9cc0eb6067a5f304cee6f1ea708f9b3"
-          },
-          "6.0.29-23": {
-            "image_path": "percona/percona-server-mongodb:6.0.29-23",
-            "status": "available",
-            "critical": false,
-            "image_hash": "cf9254f6d05f7f64b6295a7d96c6b4591d02e521a68488cb99eb54f9720714c1",
-            "image_hash_arm64": "62fbdebb132307ced293ad30eeb597e7f4f7f9bf05ccc222a436c7f2b71d5cbc"
           }
         },
         "operator": {
