@@ -5,12 +5,12 @@
       "product": "psmdb-operator",
       "matrix": {
         "log_collector": {
-          "5.1.4-2": {
-            "image_path": "percona/fluentbit:5.1.4-2",
+          "5.2.1-1": {
+            "image_path": "percona/fluentbit:5.2.1-1",
             "status": "recommended",
             "critical": false,
-            "image_hash": "efbf283bd8922c66c5e05e638f1409ce2c8f2481f4ca099ec9e6fbf62c7d8136",
-            "image_hash_arm64": "63e2c8ee4bf413f6aebc1a97940e165ccdee9dc71b0adb302c3b6807c98eb14a"
+            "image_hash": "9316f709aaf62a6cd41684e707a6b72f206b6b8264aace0c09a153866279810f",
+            "image_hash_arm64": "23a54f92eb1b489bde2b7fd89c0c942f939ebd4c5018316685b765780479964c"
           }
         },
         "mongod": {
@@ -103,7 +103,9 @@
           "1.24.0": {
             "image_path": "percona/percona-server-mongodb-operator:1.24.0",
             "status": "recommended",
-            "critical": false
+            "critical": false,
+            "image_hash": "7485faead4f1df2817724c9835a9ab880b01f00176ca0ad6fb8ae7e45bf324e9",
+            "image_hash_arm64": "d055e83bcbc55a2baf0d91dd31699378c8cf78e83eb5d2dda7b7a6dd7ef12b8a"
           }
         },
         "backup": {
