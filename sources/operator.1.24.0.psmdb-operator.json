@@ -102,12 +102,12 @@
           }
         },
         "backup": {
-          "2.17.0": {
-            "image_path": "percona/percona-backup-mongodb:2.17.0",
+          "2.17.1": {
+            "image_path": "percona/percona-backup-mongodb:2.17.1",
             "status": "recommended",
             "critical": false,
-            "image_hash": "4b2ad0398d7099a009bf49388f57c3e4bd244fcd6d76e36b7355d421dd3a018e",
-            "image_hash_arm64": "fcfe26094f5f9f09c4bc6a5afb3f84641c711f5616e49a19a6f460f87ca189a2"
+            "image_hash": "3ecfb2b3fc82cd9fb760cc41e245dfe04587a7a31927afe4ee57e1eda3243eec",
+            "image_hash_arm64": "9c7ae8407205944535efd275ca52c5c4c2393bbb205f79d7c96bec144eec6176"
           }
         },
         "pmm": {
