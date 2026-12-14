@@ -9,8 +9,8 @@
             "image_path": "percona/fluentbit:5.2.1-1",
             "status": "recommended",
             "critical": false,
-            "image_hash": "9316f709aaf62a6cd41684e707a6b72f206b6b8264aace0c09a153866279810f",
-            "image_hash_arm64": "23a54f92eb1b489bde2b7fd89c0c942f939ebd4c5018316685b765780479964c"
+            "image_hash": "aa919be59b287a11ad80ca4cfcdb08f2d8492f1785b6ff223090651f36c7cb19",
+            "image_hash_arm64": "0efdbcee3f877c5b671859de177c9e43db7c62fda9cf3deceb41febfd4405161"
           }
         },
         "mongod": {
