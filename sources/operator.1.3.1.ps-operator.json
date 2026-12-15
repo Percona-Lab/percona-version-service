@@ -1,0 +1,201 @@
+{
+  "versions": [
+    {
+      "operator": "1.3.1",
+      "product": "ps-operator",
+      "matrix": {
+        "operator": {
+          "1.3.1": {
+            "image_path": "percona/percona-server-mysql-operator:1.3.1",
+            "status": "recommended",
+            "critical": false,
+            "image_hash": "9e38fe72623a5bd35748c4759aa95faaf12f63980d1d09952b331e2abb3b70dd",
+            "image_hash_arm64": "384123accc965bea732a9666ca1e7b042d1da9c5c009011a1b958510b48d77ad"
+          }
+        },
+        "haproxy": {
+          "2.8.29-1": {
+            "image_path": "percona/haproxy:2.8.29-1",
+            "status": "recommended",
+            "critical": false,
+            "image_hash": "7d9585b42e218351c57428475b982ba7e5a333044bb916e0f9777592e35a18dd",
+            "image_hash_arm64": "c06316060b2a8b377c03d7452fab8c12b419b153e42123fc6201f18010cc6a4e"
+          }
+        },
+        "binlog_server": {
+          "0.4.1": {
+            "image_path": "percona/percona-server-mysql-operator:1.3.1-binlog-server-0.4.1",
+            "status": "recommended",
+            "critical": false,
+            "image_hash": "8bc7dd1d6c45165391457b4bcebf00d71baab8436d07afe77aa2e29fd88c61ed",
+            "image_hash_arm64": "031de91f947f003cbd4e84940c39fe9173bb472498c585ede9b0082667b1002b"
+          }
+        },
+        "log_collector": {
+          "5.2.1-1": {
+            "image_path": "percona/fluentbit:5.2.1-1",
+            "status": "recommended",
+            "critical": false,
+            "image_hash": "aa919be59b287a11ad80ca4cfcdb08f2d8492f1785b6ff223090651f36c7cb19",
+            "image_hash_arm64": "0efdbcee3f877c5b671859de177c9e43db7c62fda9cf3deceb41febfd4405161"
+          }
+        },
+        "mysql": {
+          "9.7.4-4": {
+            "image_path": "percona/percona-server:9.7.4-4.1",
+            "status": "available",
+            "critical": false,
+            "image_hash": "4e06ae8f3ca53fd223cf730dae486f421b46b18bca2a8f255f05f57e582c3e2e",
+            "image_hash_arm64": "1cbb015cc30af117004e3d3f6b939ecd20de69155194108bcf54b3e16860128d"
+          },
+          "9.7.2-2": {
+            "image_path": "percona/percona-server:9.7.2-2.1",
+            "status": "available",
+            "critical": false,
+            "image_hash": "0c6304a3e3911f7f29cda02b93356db86cd1cf8c14a7a7239ba0da0d244d229e",
+            "image_hash_arm64": "bbbc4647e99ec76fdb3e2d72d3bc8a4c15d943602e46e88556823dad0bc8413e"
+          },
+          "8.4.13-13": {
+            "image_path": "percona/percona-server:8.4.13-13.1",
+            "status": "recommended",
+            "critical": false,
+            "image_hash": "98813b5f4d8ba49aade903449810fd2f298dad955de1537525132bf2582f406b",
+            "image_hash_arm64": "31edfe5149b5bd1f649bfe2e336fc862aa45c4b437ad1f3ffa7ff4f1a9f3c924"
+          },
+          "8.4.11-11": {
+            "image_path": "percona/percona-server:8.4.11-11.1",
+            "status": "available",
+            "critical": false,
+            "image_hash": "73e4b265d0ca23dc1ace506bb110ff1ee255bb140e136364e0210d9d04a0d5f1",
+            "image_hash_arm64": "eba1ca64787edbc7f4274e467b6548b4ae2f9a4ed843f39e85d03306d67e99db"
+          },
+          "8.4.10-10": {
+            "image_path": "percona/percona-server:8.4.10-10.1",
+            "status": "available",
+            "critical": false,
+            "image_hash": "d24391a363426239220c35b9707d6b26ce7522ac27abe55689baebfb48bd9fb3",
+            "image_hash_arm64": "70f6c4d01b5807737cdd423ab32af1feb1d00513b5420a84361773b167aeca87"
+          },
+          "8.4.8-8": {
+            "image_path": "percona/percona-server:8.4.8-8.1",
+            "status": "available",
+            "critical": false,
+            "image_hash": "5203959150b5afe769f04f17453ae22d63ea889dfbbdef6acc013e999cc31552",
+            "image_hash_arm64": "831ac32171d0b794826e276745cf3e7526b63c62447fdb266b9e308e7028319e"
+          },
+          "8.4.6-6": {
+            "image_path": "percona/percona-server:8.4.6-6.1",
+            "status": "available",
+            "critical": false,
+            "image_hash": "ea97c9df3e362728fc3819c28c841498f5a1765945b9556bc964b218b7d4dc97"
+          },
+          "8.0.46-37": {
+            "image_path": "percona/percona-server:8.0.46-37.1",
+            "status": "recommended",
+            "critical": false,
+            "image_hash": "2fb8f1c992bc86f0bf4fa0aa174bbb1946f8867a7518278beec801a0bd2bf9e3",
+            "image_hash_arm64": "6ad92144acf2fc99728a8280d0921865e5fba05a10d8a9fbd20292749554cd75"
+          },
+          "8.0.45-36": {
+            "image_path": "percona/percona-server:8.0.45-36.1",
+            "status": "available",
+            "critical": false,
+            "image_hash": "27845b5451a1b707df70e832d51bcd3c384e6cb3cc02799a7bc01ec6cd578c2d",
+            "image_hash_arm64": "1dae69344a18d21800fd65752a1450ddaac31b50d733d3eb1507f28ec824172d"
+          },
+          "8.0.43-34": {
+            "image_path": "percona/percona-server:8.0.43-34.1",
+            "status": "available",
+            "critical": false,
+            "image_hash": "315efeac572c48cc6f118bba7e0b2545ad396142f60328f2db9620ae0ad57e45"
+          },
+          "8.0.42-33": {
+            "image_path": "percona/percona-server:8.0.42-33",
+            "status": "available",
+            "critical": false,
+            "image_hash": "a7cbaa50c43483a07506f7cd5cccc4e587611f6500e1be5df0a93e339b9d3bc5"
+          },
+          "8.0.40-31": {
+            "image_path": "percona/percona-server:8.0.40-31",
+            "status": "available",
+            "critical": false,
+            "image_hash": "09276abecbc7c38ce9c5453da1728f3e7d81722c56e2837574ace3a021ee92f2"
+          }
+        },
+        "toolkit": {
+          "3.7.2-1": {
+            "image_path": "percona/percona-toolkit:3.7.2-1",
+            "status": "recommended",
+            "critical": false,
+            "image_hash": "441fae6b77681b49da07cf1bfcb775adaf21c0966a41735afb647b392e3a37bc",
+            "image_hash_arm64": "bcd6babc5b0a5c85ad97d42f69a111a4dc2c9f172a2edf0c5b155cc1f54d9fd4"
+          }
+        },
+        "orchestrator": {
+          "3.2.6-26.1": {
+            "image_path": "percona/percona-orchestrator:3.2.6-26.1",
+            "status": "recommended",
+            "critical": false,
+            "image_hash": "78dd823071b84657d5c272c351d1aa807c5aebb64e7582f9574caccae6552256",
+            "image_hash_arm64": "1d98bd8a0364d249430545a4606c7313b7d8304a8696189e720cd90faf59f6f2"
+          }
+        },
+        "router": {
+          "9.7.4-4.1": {
+            "image_path": "percona/percona-mysql-router:9.7.4-4.1",
+            "status": "available",
+            "critical": false,
+            "image_hash": "e9c82b63eb644b3298b64d3ebe18999153810da25d0ac84e5c8f4a755f196e02",
+            "image_hash_arm64": "4c90d6924efa9ee2df6b01843f2eff17b41d88adff18f068d7406270b0203a07"
+          },
+          "8.4.13-13.1": {
+            "image_path": "percona/percona-mysql-router:8.4.13-13.1",
+            "status": "recommended",
+            "critical": false,
+            "image_hash": "8a15390fb7cc9194a19c127d49dbab814565d91b2630224c2e97c889e62326e6",
+            "image_hash_arm64": "583eeeaaa13d9db8423be1ea1b1a7a6176cc882814a72a4ac4d991b56c345439"
+          },
+          "8.0.46-37.1": {
+            "image_path": "percona/percona-mysql-router:8.0.46-37.1",
+            "status": "recommended",
+            "critical": false,
+            "image_hash": "c4bc771a9273bf8ea511723158cdf5d955df704183dc235bd1fdc58b7505309b",
+            "image_hash_arm64": "9367603a23cd3a07458dd98dce39003e946d827bc35532a571026ca365c1dd00"
+          }
+        },
+        "backup": {
+          "9.7.2-3.1": {
+            "image_path": "percona/percona-xtrabackup:9.7.2-3.1",
+            "status": "available",
+            "critical": false,
+            "image_hash": "490dd9bf829528cfd6d2a50162d7a9fa480426616d4fa1f4e12b9a128e6e966f",
+            "image_hash_arm64": "f90474cf7c9ae9c6efdbbcff0f2a8a307949b59bb9768acbb8faa361fe2c1365"
+          },
+          "8.4.0-8.1": {
+            "image_path": "percona/percona-xtrabackup:8.4.0-8.1",
+            "status": "recommended",
+            "critical": false,
+            "image_hash": "1c336114cf7f011745db06681e6356a7e0971886480f36a5e3d4b12c60230149",
+            "image_hash_arm64": "a3359d80c805657f7fd28776128502419f63d475bc62a4ce759b79ad70f02f7c"
+          },
+          "8.0.35-36.1": {
+            "image_path": "percona/percona-xtrabackup:8.0.35-36.1",
+            "status": "recommended",
+            "critical": false,
+            "image_hash": "2632657137c57a0ed626f2c731880f57a0dec368bcaf369a75f7c5321ac4de04",
+            "image_hash_arm64": "cf497d686fc41f250a16f55916a7796e2224d73d8089b531da5d87bc3aa228a1"
+          }
+        },
+        "pmm": {
+          "3.11.0": {
+            "image_path": "percona/pmm-client:3.11.0",
+            "status": "recommended",
+            "critical": false,
+            "image_hash": "39c7a93467cfbbd85603c788011acc09efdf18c2208824486f2aff0c00d63fd4",
+            "image_hash_arm64": "fe1097d4ad6966b31a3bf4c907cb583ca64fb24e25a7a5f32ae22b5382662c8c"
+          }
+        }
+      }
+    }
+  ]
+}
