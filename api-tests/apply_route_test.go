@@ -22,135 +22,166 @@ func TestApplyAllLoadedOperatorVersions(t *testing.T) {
 		versions := listOperatorVersions(t, c, product)
 
 		for _, op := range versions {
-			t.Run(product+"/"+op.Operator, func(t *testing.T) {
+			t.Run(fmt.Sprintf("case %s/%s", product, op.Operator), func(t *testing.T) {
 				for _, apply := range []string{"latest", "recommended"} {
-					resp := mustApply(t, c, product, op.Operator, apply, "")
-					assertSingleFilteredMatrix(t, product, op.Matrix, resp.Matrix)
+					t.Run(fmt.Sprintf("when apply is %s, then returns single filtered matrix", apply), func(t *testing.T) {
+						// When
+						resp := mustApply(t, c, product, op.Operator, apply, "")
+
+						// Then
+						assertSingleFilteredMatrix(t, product, op.Matrix, resp.Matrix)
+					})
 				}
 			})
 		}
 
-		// For the newest release of each product, verify same-branch resolution
-		// across every DB branch in its matrix.
 		newest := versions[len(versions)-1]
-		t.Run(product+"/"+newest.Operator+"/branches", func(t *testing.T) {
-			branches := matrixBranches(t, product, dbVersions(product, newest.Matrix))
-			for branch, hasRecommended := range branches {
-				bySuffix := mustApply(t, c, product, newest.Operator, branch+"-latest", "")
-				assertSingleFilteredMatrix(t, product, newest.Matrix, bySuffix.Matrix)
-				got := getVersion(dbVersions(product, bySuffix.Matrix))
-				assert.Equal(t, branch, branchKey(t, product, got))
+		t.Run(fmt.Sprintf("case %s/%s newest release", product, newest.Operator), func(t *testing.T) {
+			t.Run("when apply targets each db branch, then stays within branch", func(t *testing.T) {
+				branches := matrixBranches(t, product, dbVersions(product, newest.Matrix))
+				for branch, hasRecommended := range branches {
+					// When
+					bySuffix := mustApply(t, c, product, newest.Operator, branch+"-latest", "")
+					byDBVer := mustApply(t, c, product, newest.Operator, "latest", branch)
 
-				byDBVer := mustApply(t, c, product, newest.Operator, "latest", branch)
-				assert.Equal(t, got, getVersion(dbVersions(product, byDBVer.Matrix)))
+					// Then
+					assertSingleFilteredMatrix(t, product, newest.Matrix, bySuffix.Matrix)
+					got := getVersion(dbVersions(product, bySuffix.Matrix))
+					assert.Equal(t, branch, branchKey(t, product, got))
+					assert.Equal(t, got, getVersion(dbVersions(product, byDBVer.Matrix)))
 
-				if hasRecommended || product == "ps-operator" || product == "pg-operator" {
-					rec := mustApply(t, c, product, newest.Operator, branch+"-recommended", "")
-					assertSingleFilteredMatrix(t, product, newest.Matrix, rec.Matrix)
-					assert.Equal(t, branch, branchKey(t, product, getVersion(dbVersions(product, rec.Matrix))))
+					if hasRecommended || product == "ps-operator" || product == "pg-operator" {
+						rec := mustApply(t, c, product, newest.Operator, branch+"-recommended", "")
+						assertSingleFilteredMatrix(t, product, newest.Matrix, rec.Matrix)
+						assert.Equal(t, branch, branchKey(t, product, getVersion(dbVersions(product, rec.Matrix))))
+					}
 				}
-			}
+			})
 		})
 	}
 }
 
-func TestApplyLatestReleases(t *testing.T) {
+func TestApplySmoke(t *testing.T) {
 	c := cli()
 
-	t.Run("pxc-operator", func(t *testing.T) {
+	t.Run("case pxc-operator", func(t *testing.T) {
 		cases := []struct {
+			when      string
 			apply     string
 			operator  string
 			dbVersion string
 			wantPXC   string
 			wantPMMs  int
 		}{
-			{"latest", "1.20.0", "", "8.4.8-8.1", 2},
-			{"recommended", "1.20.0", "", "8.4.8-8.1", 2},
-			{"8.0-recommended", "1.20.0", "", "8.0.45-36.1", 2},
-			{"5.7-recommended", "1.20.0", "", "5.7.44-31.65", 2},
-			{"latest", "1.20.0", "5.7.31-99-99", "5.7.44-31.65", 2},
-			{"8.0.45", "1.20.0", "", "8.0.45-36.1", 2},
+			{"apply is latest", "latest", "1.20.0", "", "8.4.8-8.1", 2},
+			{"apply is recommended", "recommended", "1.20.0", "", "8.4.8-8.1", 2},
+			{"apply is 8.0-recommended", "8.0-recommended", "1.20.0", "", "8.0.45-36.1", 2},
+			{"apply is 5.7-recommended", "5.7-recommended", "1.20.0", "", "5.7.44-31.65", 2},
+			{"current prerelease exceeds latest", "latest", "1.20.0", "5.7.31-99-99", "5.7.44-31.65", 2},
+			{"apply is exact version", "8.0.45", "1.20.0", "", "8.0.45-36.1", 2},
 		}
 
 		for _, tc := range cases {
-			resp := mustApply(t, c, "pxc-operator", tc.operator, tc.apply, tc.dbVersion)
-			assert.Equal(t, tc.wantPXC, getVersion(resp.Matrix.Pxc))
-			assert.Len(t, resp.Matrix.Pmm, tc.wantPMMs)
+			t.Run(fmt.Sprintf("when %s, then returns %s", tc.when, tc.wantPXC), func(t *testing.T) {
+				// When
+				resp := mustApply(t, c, "pxc-operator", tc.operator, tc.apply, tc.dbVersion)
+
+				// Then
+				assert.Equal(t, tc.wantPXC, getVersion(resp.Matrix.Pxc))
+				assert.Len(t, resp.Matrix.Pmm, tc.wantPMMs)
+			})
 		}
 	})
 
-	t.Run("psmdb-operator", func(t *testing.T) {
+	t.Run("case psmdb-operator", func(t *testing.T) {
 		cases := []struct {
+			when       string
 			apply      string
 			operator   string
 			dbVersion  string
 			wantMongod string
 		}{
-			{"latest", "1.24.0", "", "8.3.17-5"},
-			{"recommended", "1.24.0", "", "8.3.17-5"},
-			{"8.3-recommended", "1.24.0", "", "8.3.17-5"},
-			{"8.0-recommended", "1.24.0", "", "8.0.38-16"},
-			{"7.0-recommended", "1.24.0", "", "7.0.48-25"},
-			{"8.0.38-16", "1.24.0", "", "8.0.38-16"},
+			{"apply is latest", "latest", "1.24.0", "", "8.3.17-5"},
+			{"apply is recommended", "recommended", "1.24.0", "", "8.3.17-5"},
+			{"apply is 8.3-recommended", "8.3-recommended", "1.24.0", "", "8.3.17-5"},
+			{"apply is 8.0-recommended", "8.0-recommended", "1.24.0", "", "8.0.38-16"},
+			{"apply is 7.0-recommended", "7.0-recommended", "1.24.0", "", "7.0.48-25"},
+			{"apply is exact version", "8.0.38-16", "1.24.0", "", "8.0.38-16"},
 		}
 
 		for _, tc := range cases {
-			resp := mustApply(t, c, "psmdb-operator", tc.operator, tc.apply, tc.dbVersion)
-			assert.Equal(t, tc.wantMongod, getVersion(resp.Matrix.Mongod))
+			t.Run(fmt.Sprintf("when %s, then returns %s", tc.when, tc.wantMongod), func(t *testing.T) {
+				// When
+				resp := mustApply(t, c, "psmdb-operator", tc.operator, tc.apply, tc.dbVersion)
+
+				// Then
+				assert.Equal(t, tc.wantMongod, getVersion(resp.Matrix.Mongod))
+			})
 		}
 	})
 
-	t.Run("pg-operator", func(t *testing.T) {
+	t.Run("case pg-operator", func(t *testing.T) {
 		cases := []struct {
+			when        string
 			apply       string
 			operator    string
 			dbVersion   string
 			wantPG      string
 			wantSidecar string
 		}{
-			{"latest", "3.1.1", "", "19.0.1-2", "19.0.1-2"},
-			{"recommended", "3.1.1", "", "18.7.1-2", "18.7.1-2"},
-			{"19-recommended", "3.1.1", "", "19.0.1-2", "19.0.1-2"},
-			{"latest", "3.1.1", "18.7.1", "18.7.1-2", "18.7.1-2"},
-			{"latest", "3.1.1", "17.11.1-3", "17.12.1-2", "17.12.1-2"},
-			{"16-latest", "3.1.1", "", "16.16-2", "16.16-2"},
-			{"18.7.1-2", "3.1.1", "", "18.7.1-2", "18.7.1-2"},
-			{"latest", "2.4.0", "15.7 - Percona Distribution", "15.7", "15.7"},
+			{"apply is latest", "latest", "3.1.1", "", "19.0.1-2", "19.0.1-2"},
+			{"apply is recommended", "recommended", "3.1.1", "", "18.7.1-2", "18.7.1-2"},
+			{"apply is 19-recommended fallback", "19-recommended", "3.1.1", "", "19.0.1-2", "19.0.1-2"},
+			{"current is unsuffixed image", "latest", "3.1.1", "18.7.1", "18.7.1-2", "18.7.1-2"},
+			{"current is older 17 rebuild", "latest", "3.1.1", "17.11.1-3", "17.12.1-2", "17.12.1-2"},
+			{"apply is 16-latest", "16-latest", "3.1.1", "", "16.16-2", "16.16-2"},
+			{"apply is exact rebuild version", "18.7.1-2", "3.1.1", "", "18.7.1-2", "18.7.1-2"},
+			{"current includes Percona Distribution suffix", "latest", "2.4.0", "15.7 - Percona Distribution", "15.7", "15.7"},
 		}
 
 		for _, tc := range cases {
-			resp := mustApply(t, c, "pg-operator", tc.operator, tc.apply, tc.dbVersion)
-			assert.Equal(t, tc.wantPG, getVersion(resp.Matrix.Postgresql))
-			assert.Equal(t, tc.wantSidecar, getVersion(resp.Matrix.Pgbackrest))
-			assert.Equal(t, tc.wantSidecar, getVersion(resp.Matrix.Pgbouncer))
-			if len(resp.Matrix.Postgis) > 0 {
-				assert.Equal(t, tc.wantSidecar, getVersion(resp.Matrix.Postgis))
-			}
+			t.Run(fmt.Sprintf("when %s, then returns %s with matching sidecars", tc.when, tc.wantPG), func(t *testing.T) {
+				// When
+				resp := mustApply(t, c, "pg-operator", tc.operator, tc.apply, tc.dbVersion)
+
+				// Then
+				assert.Equal(t, tc.wantPG, getVersion(resp.Matrix.Postgresql))
+				assert.Equal(t, tc.wantSidecar, getVersion(resp.Matrix.Pgbackrest))
+				assert.Equal(t, tc.wantSidecar, getVersion(resp.Matrix.Pgbouncer))
+				if len(resp.Matrix.Postgis) > 0 {
+					assert.Equal(t, tc.wantSidecar, getVersion(resp.Matrix.Postgis))
+				}
+			})
 		}
 	})
 
-	t.Run("ps-operator", func(t *testing.T) {
+	t.Run("case ps-operator", func(t *testing.T) {
 		cases := []struct {
+			when       string
 			apply      string
 			operator   string
 			wantMySQL  string
 			wantRouter string
 			wantBackup string
 		}{
-			{"latest", "1.3.0", "9.7.2-2", "9.7.2-2.1", "9.7.1-rc1.1"},
-			{"recommended", "1.3.0", "8.4.11-11", "8.4.11-11.1", "8.4.0-7.1"},
-			{"9.7-recommended", "1.3.0", "9.7.2-2", "9.7.2-2.1", "9.7.1-rc1.1"},
-			{"8.4-recommended", "1.3.0", "8.4.11-11", "8.4.11-11.1", "8.4.0-7.1"},
-			{"8.0-recommended", "1.3.0", "8.0.46-37", "8.0.46-37.1", "8.0.35-36.1"},
-			{"8.4.10", "1.3.0", "8.4.10-10", "8.4.11-11.1", "8.4.0-7.1"},
+			{"apply is latest", "latest", "1.3.0", "9.7.2-2", "9.7.2-2.1", "9.7.1-rc1.1"},
+			{"apply is recommended", "recommended", "1.3.0", "8.4.11-11", "8.4.11-11.1", "8.4.0-7.1"},
+			{"apply is 9.7-recommended fallback", "9.7-recommended", "1.3.0", "9.7.2-2", "9.7.2-2.1", "9.7.1-rc1.1"},
+			{"apply is 8.4-recommended", "8.4-recommended", "1.3.0", "8.4.11-11", "8.4.11-11.1", "8.4.0-7.1"},
+			{"apply is 8.0-recommended", "8.0-recommended", "1.3.0", "8.0.46-37", "8.0.46-37.1", "8.0.35-36.1"},
+			{"apply is older exact 8.4 version", "8.4.10", "1.3.0", "8.4.10-10", "8.4.11-11.1", "8.4.0-7.1"},
 		}
 
 		for _, tc := range cases {
-			resp := mustApply(t, c, "ps-operator", tc.operator, tc.apply, "")
-			assert.Equal(t, tc.wantMySQL, getVersion(resp.Matrix.Mysql))
-			assert.Equal(t, tc.wantRouter, getVersion(resp.Matrix.Router))
-			assert.Equal(t, tc.wantBackup, getVersion(resp.Matrix.Backup))
+			t.Run(fmt.Sprintf("when %s, then returns %s with branch deps", tc.when, tc.wantMySQL), func(t *testing.T) {
+				// When
+				resp := mustApply(t, c, "ps-operator", tc.operator, tc.apply, "")
+
+				// Then
+				assert.Equal(t, tc.wantMySQL, getVersion(resp.Matrix.Mysql))
+				assert.Equal(t, tc.wantRouter, getVersion(resp.Matrix.Router))
+				assert.Equal(t, tc.wantBackup, getVersion(resp.Matrix.Backup))
+			})
 		}
 	})
 }
@@ -158,15 +189,21 @@ func TestApplyLatestReleases(t *testing.T) {
 func TestPmmServerUnimplemented(t *testing.T) {
 	c := cli()
 
-	params := &version_service.VersionServiceApplyParams{
-		Apply:           "latest",
-		OperatorVersion: "1.8.0",
-		Product:         "pmm-server",
-	}
-	params.WithTimeout(2 * time.Second)
+	t.Run("when applying pmm-server, then returns error", func(t *testing.T) {
+		// Case
+		params := &version_service.VersionServiceApplyParams{
+			Apply:           "latest",
+			OperatorVersion: "1.8.0",
+			Product:         "pmm-server",
+		}
+		params.WithTimeout(2 * time.Second)
 
-	_, err := c.VersionService.VersionServiceApply(params)
-	assert.Error(t, err, "error expected - apply should not be implemented for pmm-server")
+		// When
+		_, err := c.VersionService.VersionServiceApply(params)
+
+		// Then
+		assert.Error(t, err, "error expected - apply should not be implemented for pmm-server")
+	})
 }
 
 func mustApply(t *testing.T, c *client.APIVersionProto, product, operator, apply, dbVersion string) *models.VersionOperatorVersion {

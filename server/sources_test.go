@@ -72,24 +72,28 @@ func TestAllSourceFilesOperatorAndDeps(t *testing.T) {
 	ctx := context.Background()
 
 	for _, rel := range discoverOperatorReleases(t) {
-		t.Run(rel.product+"/"+rel.version, func(t *testing.T) {
-			resp, err := backend.Operator(ctx, &pbVersion.OperatorRequest{
-				Product:         rel.product,
-				OperatorVersion: rel.version,
+		t.Run(fmt.Sprintf("case %s/%s", rel.product, rel.version), func(t *testing.T) {
+			t.Run("when requesting operator matrix and deps, then returns valid metadata and required components", func(t *testing.T) {
+				// When
+				resp, err := backend.Operator(ctx, &pbVersion.OperatorRequest{
+					Product:         rel.product,
+					OperatorVersion: rel.version,
+				})
+				_, depErr := getDep(rel.product, rel.version)
+
+				// Then
+				require.NoError(t, err)
+				require.NoError(t, depErr, "missing or invalid dep.json")
+				require.Len(t, resp.Versions, 1)
+
+				op := resp.Versions[0]
+				assert.Equal(t, rel.product, op.Product)
+				assert.Equal(t, rel.version, op.Operator)
+				require.Len(t, op.Matrix.Operator, 1)
+				assert.Contains(t, op.Matrix.Operator, rel.version)
+
+				assertRequiredComponents(t, rel.product, rel.version, op.Matrix)
 			})
-			require.NoError(t, err)
-			require.Len(t, resp.Versions, 1)
-
-			op := resp.Versions[0]
-			assert.Equal(t, rel.product, op.Product)
-			assert.Equal(t, rel.version, op.Operator)
-			require.Len(t, op.Matrix.Operator, 1)
-			assert.Contains(t, op.Matrix.Operator, rel.version)
-
-			_, err = getDep(rel.product, rel.version)
-			require.NoError(t, err, "missing or invalid dep.json")
-
-			assertRequiredComponents(t, rel.product, rel.version, op.Matrix)
 		})
 	}
 }
@@ -100,7 +104,7 @@ func TestAllSourceFilesApplyInvariants(t *testing.T) {
 	ctx := context.Background()
 
 	for _, rel := range discoverOperatorReleases(t) {
-		t.Run(rel.product+"/"+rel.version, func(t *testing.T) {
+		t.Run(fmt.Sprintf("case %s/%s", rel.product, rel.version), func(t *testing.T) {
 			opResp, err := backend.Operator(ctx, &pbVersion.OperatorRequest{
 				Product:         rel.product,
 				OperatorVersion: rel.version,
@@ -110,81 +114,98 @@ func TestAllSourceFilesApplyInvariants(t *testing.T) {
 			dbMap := dbMatrixFor(rel.product, fullMatrix)
 			require.NotEmpty(t, dbMap)
 
-			// latest
-			latestResp, err := backend.Apply(ctx, &pbVersion.ApplyRequest{
-				Product:         rel.product,
-				OperatorVersion: rel.version,
-				Apply:           "latest",
-			})
-			require.NoError(t, err)
-			assertAppliedMatrix(t, rel.product, fullMatrix, latestResp.Versions[0].Matrix)
-
-			// recommended
-			recResp, err := backend.Apply(ctx, &pbVersion.ApplyRequest{
-				Product:         rel.product,
-				OperatorVersion: rel.version,
-				Apply:           "recommended",
-			})
-			require.NoError(t, err)
-			assertAppliedMatrix(t, rel.product, fullMatrix, recResp.Versions[0].Matrix)
-			recVer := singleKey(t, dbMatrixFor(rel.product, recResp.Versions[0].Matrix))
-			assert.Equal(t, pbVersion.Status_recommended, dbMap[recVer].Status, "bare recommended should pick a recommended version")
-
-			// every DB branch present in the matrix
-			branches := dbBranches(t, rel.product, dbMap)
-			for branch, hasRecommended := range branches {
-				if isKnownLegacyDepMismatch(rel, branch) {
-					continue
-				}
-				latestBySuffix, err := backend.Apply(ctx, &pbVersion.ApplyRequest{
-					Product:         rel.product,
-					OperatorVersion: rel.version,
-					Apply:           branch + "-latest",
-				})
-				require.NoError(t, err, "apply %s-latest", branch)
-				assertAppliedMatrix(t, rel.product, fullMatrix, latestBySuffix.Versions[0].Matrix)
-				gotSuffix := singleKey(t, dbMatrixFor(rel.product, latestBySuffix.Versions[0].Matrix))
-				assert.Equal(t, branch, branchOf(t, rel.product, gotSuffix))
-
-				latestByDB, err := backend.Apply(ctx, &pbVersion.ApplyRequest{
+			t.Run("when apply is latest, then returns single filtered matrix", func(t *testing.T) {
+				// When
+				resp, err := backend.Apply(ctx, &pbVersion.ApplyRequest{
 					Product:         rel.product,
 					OperatorVersion: rel.version,
 					Apply:           "latest",
-					DatabaseVersion: branch,
 				})
-				require.NoError(t, err, "apply latest with dbVersion=%s", branch)
-				assert.Equal(t, gotSuffix, singleKey(t, dbMatrixFor(rel.product, latestByDB.Versions[0].Matrix)))
 
-				if hasRecommended || rel.product == "ps-operator" || rel.product == "pg-operator" {
-					recBranch, err := backend.Apply(ctx, &pbVersion.ApplyRequest{
-						Product:         rel.product,
-						OperatorVersion: rel.version,
-						Apply:           branch + "-recommended",
-					})
-					require.NoError(t, err, "apply %s-recommended", branch)
-					assertAppliedMatrix(t, rel.product, fullMatrix, recBranch.Versions[0].Matrix)
-					gotRec := singleKey(t, dbMatrixFor(rel.product, recBranch.Versions[0].Matrix))
-					assert.Equal(t, branch, branchOf(t, rel.product, gotRec))
-					if hasRecommended {
-						assert.Equal(t, pbVersion.Status_recommended, dbMap[gotRec].Status)
-					}
-				}
-			}
+				// Then
+				require.NoError(t, err)
+				assertAppliedMatrix(t, rel.product, fullMatrix, resp.Versions[0].Matrix)
+			})
 
-			// every exact DB version resolves cleanly with all sidecar deps
-			for ver := range dbMap {
-				if isKnownLegacyDepMismatch(rel, ver) {
-					continue
-				}
-				exactResp, err := backend.Apply(ctx, &pbVersion.ApplyRequest{
+			t.Run("when apply is recommended, then returns a recommended db version", func(t *testing.T) {
+				// When
+				resp, err := backend.Apply(ctx, &pbVersion.ApplyRequest{
 					Product:         rel.product,
 					OperatorVersion: rel.version,
-					Apply:           ver,
+					Apply:           "recommended",
 				})
-				require.NoError(t, err, "exact apply %s", ver)
-				assertAppliedMatrix(t, rel.product, fullMatrix, exactResp.Versions[0].Matrix)
-				assert.Equal(t, ver, singleKey(t, dbMatrixFor(rel.product, exactResp.Versions[0].Matrix)))
-			}
+
+				// Then
+				require.NoError(t, err)
+				assertAppliedMatrix(t, rel.product, fullMatrix, resp.Versions[0].Matrix)
+				recVer := singleKey(t, dbMatrixFor(rel.product, resp.Versions[0].Matrix))
+				assert.Equal(t, pbVersion.Status_recommended, dbMap[recVer].Status)
+			})
+
+			t.Run("when apply targets each db branch, then stays within branch", func(t *testing.T) {
+				for branch, hasRecommended := range dbBranches(t, rel.product, dbMap) {
+					if isKnownLegacyDepMismatch(rel, branch) {
+						continue
+					}
+
+					// When
+					latestBySuffix, err := backend.Apply(ctx, &pbVersion.ApplyRequest{
+						Product:         rel.product,
+						OperatorVersion: rel.version,
+						Apply:           branch + "-latest",
+					})
+					require.NoError(t, err, "apply %s-latest", branch)
+
+					latestByDB, err := backend.Apply(ctx, &pbVersion.ApplyRequest{
+						Product:         rel.product,
+						OperatorVersion: rel.version,
+						Apply:           "latest",
+						DatabaseVersion: branch,
+					})
+					require.NoError(t, err, "apply latest with dbVersion=%s", branch)
+
+					// Then
+					assertAppliedMatrix(t, rel.product, fullMatrix, latestBySuffix.Versions[0].Matrix)
+					gotSuffix := singleKey(t, dbMatrixFor(rel.product, latestBySuffix.Versions[0].Matrix))
+					assert.Equal(t, branch, branchOf(t, rel.product, gotSuffix))
+					assert.Equal(t, gotSuffix, singleKey(t, dbMatrixFor(rel.product, latestByDB.Versions[0].Matrix)))
+
+					if hasRecommended || rel.product == "ps-operator" || rel.product == "pg-operator" {
+						recBranch, err := backend.Apply(ctx, &pbVersion.ApplyRequest{
+							Product:         rel.product,
+							OperatorVersion: rel.version,
+							Apply:           branch + "-recommended",
+						})
+						require.NoError(t, err, "apply %s-recommended", branch)
+						assertAppliedMatrix(t, rel.product, fullMatrix, recBranch.Versions[0].Matrix)
+						gotRec := singleKey(t, dbMatrixFor(rel.product, recBranch.Versions[0].Matrix))
+						assert.Equal(t, branch, branchOf(t, rel.product, gotRec))
+						if hasRecommended {
+							assert.Equal(t, pbVersion.Status_recommended, dbMap[gotRec].Status)
+						}
+					}
+				}
+			})
+
+			t.Run("when apply targets each exact db version, then resolves all sidecar deps", func(t *testing.T) {
+				for ver := range dbMap {
+					if isKnownLegacyDepMismatch(rel, ver) {
+						continue
+					}
+
+					// When
+					exactResp, err := backend.Apply(ctx, &pbVersion.ApplyRequest{
+						Product:         rel.product,
+						OperatorVersion: rel.version,
+						Apply:           ver,
+					})
+
+					// Then
+					require.NoError(t, err, "exact apply %s", ver)
+					assertAppliedMatrix(t, rel.product, fullMatrix, exactResp.Versions[0].Matrix)
+					assert.Equal(t, ver, singleKey(t, dbMatrixFor(rel.product, exactResp.Versions[0].Matrix)))
+				}
+			})
 		})
 	}
 }
@@ -194,39 +215,112 @@ func TestBackendApplySpecialCases(t *testing.T) {
 	backend := &Backend{}
 	ctx := context.Background()
 
-	t.Run("disabled and never return empty response", func(t *testing.T) {
+	t.Run("when apply is disabled or never, then returns empty response", func(t *testing.T) {
 		for _, apply := range []string{"disabled", "never"} {
+			// When
 			resp, err := backend.Apply(ctx, &pbVersion.ApplyRequest{
 				Product:         "ps-operator",
 				OperatorVersion: "1.3.0",
 				Apply:           apply,
 			})
+
+			// Then
 			require.NoError(t, err)
 			assert.Empty(t, resp.Versions)
 		}
 	})
 
-	t.Run("pmm-server apply is unimplemented", func(t *testing.T) {
+	t.Run("when product is pmm-server, then apply returns unimplemented", func(t *testing.T) {
+		// When
 		_, err := backend.Apply(ctx, &pbVersion.ApplyRequest{
 			Product:         "pmm-server",
 			OperatorVersion: "2.19.0",
 			Apply:           "latest",
 		})
+
+		// Then
 		assert.Equal(t, codes.Unimplemented, status.Code(err))
 	})
 
-	t.Run("unknown product returns not found", func(t *testing.T) {
+	t.Run("when product is unknown, then apply returns not found", func(t *testing.T) {
+		// When
 		_, err := backend.Apply(ctx, &pbVersion.ApplyRequest{
 			Product:         "unknown-operator",
 			OperatorVersion: "1.0.0",
 			Apply:           "latest",
 		})
+
+		// Then
 		assert.Equal(t, codes.NotFound, status.Code(err))
 	})
 
-	t.Run("product endpoint returns all releases", func(t *testing.T) {
+	t.Run("when requesting pmm-server operator version, then returns operator matrix", func(t *testing.T) {
+		// When
+		resp, err := backend.Operator(ctx, &pbVersion.OperatorRequest{
+			Product:         "pmm-server",
+			OperatorVersion: "2.19.0",
+		})
+
+		// Then
+		require.NoError(t, err)
+		require.Len(t, resp.Versions, 1)
+		assert.Len(t, resp.Versions[0].Matrix.PxcOperator, 1)
+		assert.Len(t, resp.Versions[0].Matrix.PsmdbOperator, 1)
+	})
+
+	t.Run("when operator version does not exist, then operator returns not found", func(t *testing.T) {
+		// When
+		_, err := backend.Operator(ctx, &pbVersion.OperatorRequest{
+			Product:         "ps-operator",
+			OperatorVersion: "99.99.99",
+		})
+
+		// Then
+		assert.Equal(t, codes.NotFound, status.Code(err))
+	})
+
+	t.Run("when apply option format is invalid, then returns invalid argument", func(t *testing.T) {
+		// When
+		_, err := backend.Apply(ctx, &pbVersion.ApplyRequest{
+			Product:         "ps-operator",
+			OperatorVersion: "1.3.0",
+			Apply:           "8-4-recommended",
+		})
+
+		// Then
+		assert.Equal(t, codes.InvalidArgument, status.Code(err))
+	})
+
+	t.Run("when exact db version does not exist, then apply propagates not found for each product", func(t *testing.T) {
+		for _, tc := range []struct {
+			product string
+			version string
+		}{
+			{"pxc-operator", "1.20.0"},
+			{"psmdb-operator", "1.24.0"},
+			{"pg-operator", "3.1.1"},
+			{"ps-operator", "1.3.0"},
+		} {
+			t.Run(tc.product, func(t *testing.T) {
+				// When
+				_, err := backend.Apply(ctx, &pbVersion.ApplyRequest{
+					Product:         tc.product,
+					OperatorVersion: tc.version,
+					Apply:           "99.99.99",
+				})
+
+				// Then
+				assert.Equal(t, codes.NotFound, status.Code(err))
+			})
+		}
+	})
+
+	t.Run("when listing product releases, then returns all matching versions", func(t *testing.T) {
 		for _, product := range []string{"pxc-operator", "psmdb-operator", "pg-operator", "ps-operator", "pmm-server"} {
+			// When
 			resp, err := backend.Product(ctx, &pbVersion.ProductRequest{Product: product})
+
+			// Then
 			require.NoError(t, err)
 			require.NotEmpty(t, resp.Versions)
 			for _, v := range resp.Versions {

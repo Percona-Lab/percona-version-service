@@ -1,6 +1,7 @@
 package api_tests
 
 import (
+	"fmt"
 	"sort"
 	"testing"
 	"time"
@@ -47,24 +48,30 @@ func TestOperatorRouteAllVersions(t *testing.T) {
 
 	for _, product := range operatorProducts {
 		for _, op := range listOperatorVersions(t, c, product) {
-			t.Run(product+"/"+op.Operator, func(t *testing.T) {
-				params := &version_service.VersionServiceOperatorParams{
-					OperatorVersion: op.Operator,
-					Product:         product,
-				}
-				params.WithTimeout(2 * time.Second)
+			t.Run(fmt.Sprintf("case %s/%s", product, op.Operator), func(t *testing.T) {
+				t.Run("when requesting operator route, then returns matching version and required components", func(t *testing.T) {
+					// Case
+					params := &version_service.VersionServiceOperatorParams{
+						OperatorVersion: op.Operator,
+						Product:         product,
+					}
+					params.WithTimeout(2 * time.Second)
 
-				resp, err := c.VersionService.VersionServiceOperator(params)
-				require.NoError(t, err)
-				require.Len(t, resp.Payload.Versions, 1)
+					// When
+					resp, err := c.VersionService.VersionServiceOperator(params)
 
-				got := resp.Payload.Versions[0]
-				assert.Equal(t, op.Operator, got.Operator)
-				assert.Equal(t, product, got.Product)
-				require.Len(t, got.Matrix.Operator, 1)
-				assert.Equal(t, op.Operator, getVersion(got.Matrix.Operator))
+					// Then
+					require.NoError(t, err)
+					require.Len(t, resp.Payload.Versions, 1)
 
-				assertOperatorComponents(t, product, op.Operator, got.Matrix)
+					got := resp.Payload.Versions[0]
+					assert.Equal(t, op.Operator, got.Operator)
+					assert.Equal(t, product, got.Product)
+					require.Len(t, got.Matrix.Operator, 1)
+					assert.Equal(t, op.Operator, getVersion(got.Matrix.Operator))
+
+					assertOperatorComponents(t, product, op.Operator, got.Matrix)
+				})
 			})
 		}
 	}
@@ -121,19 +128,24 @@ func assertOperatorComponents(t *testing.T, product, version string, m *models.V
 	}
 }
 
-func TestOperatorRoutePMMServerShouldReturnNotEmptyResponses(t *testing.T) {
+func TestOperatorRoutePMMServer(t *testing.T) {
 	c := cli()
 
-	params := &version_service.VersionServiceOperatorParams{
-		OperatorVersion: "2.19.0",
-		Product:         "pmm-server",
-	}
-	params.WithTimeout(2 * time.Second)
+	t.Run("when requesting pmm-server 2.19.0, then returns operator entries", func(t *testing.T) {
+		// Case
+		params := &version_service.VersionServiceOperatorParams{
+			OperatorVersion: "2.19.0",
+			Product:         "pmm-server",
+		}
+		params.WithTimeout(2 * time.Second)
 
-	resp, err := c.VersionService.VersionServiceOperator(params)
-	require.NoError(t, err)
+		// When
+		resp, err := c.VersionService.VersionServiceOperator(params)
 
-	require.Len(t, resp.Payload.Versions, 1)
-	assert.Len(t, resp.Payload.Versions[0].Matrix.PxcOperator, 1)
-	assert.Len(t, resp.Payload.Versions[0].Matrix.PsmdbOperator, 1)
+		// Then
+		require.NoError(t, err)
+		require.Len(t, resp.Payload.Versions, 1)
+		assert.Len(t, resp.Payload.Versions[0].Matrix.PxcOperator, 1)
+		assert.Len(t, resp.Payload.Versions[0].Matrix.PsmdbOperator, 1)
+	})
 }
