@@ -1,409 +1,139 @@
 package api_tests
 
 import (
+	"sort"
 	"testing"
 	"time"
 
+	"github.com/Masterminds/semver"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
+	"github.com/Percona-Lab/percona-version-service/client"
+	"github.com/Percona-Lab/percona-version-service/client/models"
 	"github.com/Percona-Lab/percona-version-service/client/version_service"
 )
 
-func TestOperatorRouteShouldReturnRightOperatorVersion(t *testing.T) {
-	cli := cli()
+var operatorProducts = []string{
+	"pxc-operator",
+	"psmdb-operator",
+	"pg-operator",
+	"ps-operator",
+}
 
-	cases := []struct {
-		product string
-		version string
-	}{
-		{"pxc-operator", "1.4.0"},
-		{"pxc-operator", "1.5.0"},
-		{"pxc-operator", "1.6.0"},
-		{"pxc-operator", "1.7.0"},
-		{"pxc-operator", "1.8.0"},
-		{"pxc-operator", "1.9.0"},
-		{"pxc-operator", "1.10.0"},
-		{"pxc-operator", "1.11.0"},
-		{"pxc-operator", "1.12.0"},
-		{"pxc-operator", "1.13.0"},
-		{"pxc-operator", "1.14.0"},
-		{"pxc-operator", "1.14.1"},
-		{"pxc-operator", "1.15.0"},
-		{"pxc-operator", "1.15.1"},
-		{"pxc-operator", "1.16.0"},
-		{"pxc-operator", "1.16.1"},
-		{"pxc-operator", "1.17.0"},
-		{"pxc-operator", "1.18.0"},
-		{"pxc-operator", "1.19.0"},
-		{"pxc-operator", "1.19.1"},
-		{"pxc-operator", "1.20.0"},
-		{"psmdb-operator", "1.5.0"},
-		{"psmdb-operator", "1.6.0"},
-		{"psmdb-operator", "1.7.0"},
-		{"psmdb-operator", "1.8.0"},
-		{"psmdb-operator", "1.9.0"},
-		{"psmdb-operator", "1.10.0"},
-		{"psmdb-operator", "1.11.0"},
-		{"psmdb-operator", "1.12.0"},
-		{"psmdb-operator", "1.13.0"},
-		{"psmdb-operator", "1.14.0"},
-		{"psmdb-operator", "1.15.0"},
-		{"psmdb-operator", "1.16.0"},
-		{"psmdb-operator", "1.16.1"},
-		{"psmdb-operator", "1.16.2"},
-		{"psmdb-operator", "1.17.0"},
-		{"psmdb-operator", "1.18.0"},
-		{"psmdb-operator", "1.19.0"},
-		{"psmdb-operator", "1.19.1"},
-		{"psmdb-operator", "1.20.0"},
-		{"psmdb-operator", "1.20.1"},
-		{"psmdb-operator", "1.21.0"},
-		{"psmdb-operator", "1.21.1"},
-		{"psmdb-operator", "1.21.2"},
-		{"psmdb-operator", "1.22.0"},
-		{"psmdb-operator", "1.23.0"},
-		{"psmdb-operator", "1.23.1"},
-		{"psmdb-operator", "1.24.0"},
-		{"pg-operator", "1.1.0"},
-		{"pg-operator", "1.2.0"},
-		{"pg-operator", "1.3.0"},
-		{"pg-operator", "1.4.0"},
-		{"pg-operator", "1.5.0"},
-		{"pg-operator", "1.5.1"},
-		{"pg-operator", "1.6.0"},
-		{"pg-operator", "2.2.0"},
-		{"pg-operator", "2.3.0"},
-		{"pg-operator", "2.3.1"},
-		{"pg-operator", "2.4.0"},
-		{"pg-operator", "2.4.1"},
-		{"pg-operator", "2.5.0"},
-		{"pg-operator", "2.5.1"},
-		{"pg-operator", "2.6.0"},
-		{"pg-operator", "2.7.0"},
-		{"pg-operator", "2.8.0"},
-		{"pg-operator", "2.8.1"},
-		{"pg-operator", "2.8.2"},
-		{"pg-operator", "2.9.0"},
-		{"pg-operator", "3.0.0"},
-		{"pg-operator", "3.1.0"},
-		{"pg-operator", "3.1.1"},
-		{"ps-operator", "0.5.0"},
-		{"ps-operator", "0.6.0"},
-		{"ps-operator", "0.7.0"},
-		{"ps-operator", "0.8.0"},
-		{"ps-operator", "0.9.0"},
-		{"ps-operator", "0.10.0"},
-		{"ps-operator", "0.11.0"},
-		{"ps-operator", "0.12.0"},
-		{"ps-operator", "1.0.0"},
-		{"ps-operator", "1.1.0"},
-		{"ps-operator", "1.2.0"},
-		{"ps-operator", "1.3.0"},
-	}
+func listOperatorVersions(t *testing.T, c *client.APIVersionProto, product string) []*models.VersionOperatorVersion {
+	t.Helper()
+	params := &version_service.VersionServiceProductParams{Product: product}
+	params.WithTimeout(2 * time.Second)
 
-	for _, c := range cases {
-		params := &version_service.VersionServiceOperatorParams{
-			OperatorVersion: c.version,
-			Product:         c.product,
+	resp, err := c.VersionService.VersionServiceProduct(params)
+	require.NoError(t, err)
+	require.NotEmpty(t, resp.Payload.Versions)
+
+	versions := resp.Payload.Versions
+	sort.Slice(versions, func(i, j int) bool {
+		vi, errI := semver.NewVersion(versions[i].Operator)
+		vj, errJ := semver.NewVersion(versions[j].Operator)
+		if errI == nil && errJ == nil {
+			return vi.LessThan(vj)
 		}
-		params.WithTimeout(2 * time.Second)
+		return versions[i].Operator < versions[j].Operator
+	})
+	return versions
+}
 
-		resp, err := cli.VersionService.VersionServiceOperator(params)
-		assert.NoError(t, err)
+func TestOperatorRouteAllVersions(t *testing.T) {
+	c := cli()
 
-		v := getVersion(resp.Payload.Versions[0].Matrix.Operator)
-		assert.Equal(t, c.version, v)
-		assert.Equal(t, c.version, resp.Payload.Versions[0].Operator)
-		assert.Equal(t, c.product, resp.Payload.Versions[0].Product)
+	for _, product := range operatorProducts {
+		for _, op := range listOperatorVersions(t, c, product) {
+			t.Run(product+"/"+op.Operator, func(t *testing.T) {
+				params := &version_service.VersionServiceOperatorParams{
+					OperatorVersion: op.Operator,
+					Product:         product,
+				}
+				params.WithTimeout(2 * time.Second)
+
+				resp, err := c.VersionService.VersionServiceOperator(params)
+				require.NoError(t, err)
+				require.Len(t, resp.Payload.Versions, 1)
+
+				got := resp.Payload.Versions[0]
+				assert.Equal(t, op.Operator, got.Operator)
+				assert.Equal(t, product, got.Product)
+				require.Len(t, got.Matrix.Operator, 1)
+				assert.Equal(t, op.Operator, getVersion(got.Matrix.Operator))
+
+				assertOperatorComponents(t, product, op.Operator, got.Matrix)
+			})
+		}
 	}
 }
 
-func TestOperatorRoutePxcShouldReturnNotEmptyResponses(t *testing.T) {
-	cli := cli()
+func assertOperatorComponents(t *testing.T, product, version string, m *models.VersionVersionMatrix) {
+	t.Helper()
+	sv, err := semver.NewVersion(version)
+	require.NoError(t, err)
 
-	cases := []struct {
-		product string
-		version string
-	}{
-		{"pxc-operator", "1.4.0"},
-		{"pxc-operator", "1.5.0"},
-		{"pxc-operator", "1.6.0"},
-		{"pxc-operator", "1.7.0"},
-		{"pxc-operator", "1.8.0"},
-		{"pxc-operator", "1.9.0"},
-		{"pxc-operator", "1.10.0"},
-		{"pxc-operator", "1.11.0"},
-		{"pxc-operator", "1.12.0"},
-		{"pxc-operator", "1.13.0"},
-		{"pxc-operator", "1.14.0"},
-		{"pxc-operator", "1.14.1"},
-		{"pxc-operator", "1.15.0"},
-		{"pxc-operator", "1.15.1"},
-		{"pxc-operator", "1.16.0"},
-		{"pxc-operator", "1.16.1"},
-		{"pxc-operator", "1.17.0"},
-		{"pxc-operator", "1.18.0"},
-		{"pxc-operator", "1.19.0"},
-		{"pxc-operator", "1.19.1"},
-		{"pxc-operator", "1.20.0"},
-	}
-
-	for _, c := range cases {
-		params := &version_service.VersionServiceOperatorParams{
-			OperatorVersion: c.version,
-			Product:         c.product,
-		}
-		params.WithTimeout(2 * time.Second)
-
-		resp, err := cli.VersionService.VersionServiceOperator(params)
-		assert.NoError(t, err)
-
-		assert.Len(t, resp.Payload.Versions, 1)
-		assert.Len(t, resp.Payload.Versions[0].Matrix.Operator, 1)
-		assert.Greater(t, len(resp.Payload.Versions[0].Matrix.Pxc), 0)
-		assert.Greater(t, len(resp.Payload.Versions[0].Matrix.Pmm), 0)
-		assert.Greater(t, len(resp.Payload.Versions[0].Matrix.Proxysql), 0)
-		assert.Greater(t, len(resp.Payload.Versions[0].Matrix.Backup), 0)
-
-		if c.version != "1.4.0" {
-			assert.Greater(t, len(resp.Payload.Versions[0].Matrix.Haproxy), 0)
+	switch product {
+	case "pxc-operator":
+		assert.NotEmpty(t, m.Pxc)
+		assert.NotEmpty(t, m.Pmm)
+		assert.NotEmpty(t, m.Proxysql)
+		assert.NotEmpty(t, m.Backup)
+		if version == "1.4.0" {
+			assert.Empty(t, m.Haproxy)
 		} else {
-			assert.Equal(t, 0, len(resp.Payload.Versions[0].Matrix.Haproxy))
+			assert.NotEmpty(t, m.Haproxy)
 		}
-	}
-}
-
-func TestOperatorRoutePsmdbShouldReturnNotEmptyResponses(t *testing.T) {
-	cli := cli()
-
-	cases := []struct {
-		product string
-		version string
-	}{
-		{"psmdb-operator", "1.5.0"},
-		{"psmdb-operator", "1.6.0"},
-		{"psmdb-operator", "1.7.0"},
-		{"psmdb-operator", "1.8.0"},
-		{"psmdb-operator", "1.9.0"},
-		{"psmdb-operator", "1.10.0"},
-		{"psmdb-operator", "1.11.0"},
-		{"psmdb-operator", "1.12.0"},
-		{"psmdb-operator", "1.13.0"},
-		{"psmdb-operator", "1.14.0"},
-		{"psmdb-operator", "1.15.0"},
-		{"psmdb-operator", "1.16.0"},
-		{"psmdb-operator", "1.16.1"},
-		{"psmdb-operator", "1.16.2"},
-		{"psmdb-operator", "1.17.0"},
-		{"psmdb-operator", "1.18.0"},
-		{"psmdb-operator", "1.19.0"},
-		{"psmdb-operator", "1.19.1"},
-		{"psmdb-operator", "1.20.0"},
-		{"psmdb-operator", "1.20.1"},
-		{"psmdb-operator", "1.21.0"},
-		{"psmdb-operator", "1.21.1"},
-		{"psmdb-operator", "1.21.2"},
-		{"psmdb-operator", "1.22.0"},
-		{"psmdb-operator", "1.23.0"},
-		{"psmdb-operator", "1.23.1"},
-		{"psmdb-operator", "1.24.0"},
-	}
-
-	for _, c := range cases {
-		params := &version_service.VersionServiceOperatorParams{
-			OperatorVersion: c.version,
-			Product:         c.product,
+	case "psmdb-operator":
+		assert.NotEmpty(t, m.Mongod)
+		assert.NotEmpty(t, m.Pmm)
+		assert.NotEmpty(t, m.Backup)
+	case "pg-operator":
+		assert.NotEmpty(t, m.Postgresql)
+		assert.NotEmpty(t, m.Pmm)
+		assert.NotEmpty(t, m.Pgbackrest)
+		assert.NotEmpty(t, m.Pgbouncer)
+		if sv.Major() == 1 {
+			assert.NotEmpty(t, m.PgbackrestRepo)
+			assert.NotEmpty(t, m.Pgbadger)
 		}
-		params.WithTimeout(2 * time.Second)
-
-		resp, err := cli.VersionService.VersionServiceOperator(params)
-		assert.NoError(t, err)
-
-		assert.Len(t, resp.Payload.Versions, 1)
-		assert.Len(t, resp.Payload.Versions[0].Matrix.Operator, 1)
-		assert.Greater(t, len(resp.Payload.Versions[0].Matrix.Mongod), 0)
-		assert.Greater(t, len(resp.Payload.Versions[0].Matrix.Pmm), 0)
-		assert.Greater(t, len(resp.Payload.Versions[0].Matrix.Backup), 0)
-	}
-}
-
-func TestOperatorRoutePgShouldReturnNotEmptyResponses(t *testing.T) {
-	cli := cli()
-
-	cases_v1 := []struct {
-		product string
-		version string
-	}{
-		{"pg-operator", "1.1.0"},
-		{"pg-operator", "1.2.0"},
-		{"pg-operator", "1.3.0"},
-		{"pg-operator", "1.4.0"},
-		{"pg-operator", "1.5.0"},
-		{"pg-operator", "1.5.1"},
-		{"pg-operator", "1.6.0"},
-	}
-
-	for _, c := range cases_v1 {
-		params := &version_service.VersionServiceOperatorParams{
-			OperatorVersion: c.version,
-			Product:         c.product,
+		if sv.Major() >= 3 {
+			assert.NotEmpty(t, m.Pgupgrade)
+			if sv.Minor() >= 1 || sv.Major() > 3 {
+				assert.NotEmpty(t, m.LogCollector)
+			} else {
+				assert.Empty(t, m.LogCollector)
+			}
 		}
-		params.WithTimeout(2 * time.Second)
-
-		resp, err := cli.VersionService.VersionServiceOperator(params)
-		assert.NoError(t, err)
-
-		assert.Len(t, resp.Payload.Versions, 1)
-		assert.Len(t, resp.Payload.Versions[0].Matrix.Operator, 1)
-		assert.Greater(t, len(resp.Payload.Versions[0].Matrix.Postgresql), 0)
-		assert.Greater(t, len(resp.Payload.Versions[0].Matrix.Pmm), 0)
-		assert.Greater(t, len(resp.Payload.Versions[0].Matrix.Pgbackrest), 0)
-		assert.Greater(t, len(resp.Payload.Versions[0].Matrix.PgbackrestRepo), 0)
-		assert.Greater(t, len(resp.Payload.Versions[0].Matrix.Pgbadger), 0)
-		assert.Greater(t, len(resp.Payload.Versions[0].Matrix.Pgbouncer), 0)
-	}
-
-	cases_v2 := []struct {
-		product string
-		version string
-	}{
-		{"pg-operator", "2.2.0"},
-		{"pg-operator", "2.3.0"},
-		{"pg-operator", "2.3.1"},
-		{"pg-operator", "2.4.0"},
-		{"pg-operator", "2.4.1"},
-		{"pg-operator", "2.5.0"},
-		{"pg-operator", "2.5.1"},
-		{"pg-operator", "2.6.0"},
-		{"pg-operator", "2.7.0"},
-		{"pg-operator", "2.8.0"},
-		{"pg-operator", "2.8.1"},
-		{"pg-operator", "2.8.2"},
-		{"pg-operator", "2.9.0"},
-	}
-
-	for _, c := range cases_v2 {
-		params := &version_service.VersionServiceOperatorParams{
-			OperatorVersion: c.version,
-			Product:         c.product,
-		}
-		params.WithTimeout(2 * time.Second)
-
-		resp, err := cli.VersionService.VersionServiceOperator(params)
-		assert.NoError(t, err)
-
-		assert.Len(t, resp.Payload.Versions, 1)
-		assert.Len(t, resp.Payload.Versions[0].Matrix.Operator, 1)
-		assert.Greater(t, len(resp.Payload.Versions[0].Matrix.Postgresql), 0)
-		assert.Greater(t, len(resp.Payload.Versions[0].Matrix.Pmm), 0)
-		assert.Greater(t, len(resp.Payload.Versions[0].Matrix.Pgbackrest), 0)
-		assert.Greater(t, len(resp.Payload.Versions[0].Matrix.Pgbouncer), 0)
-	}
-
-	cases_v3 := []struct {
-		product string
-		version string
-	}{
-		{"pg-operator", "3.0.0"},
-		{"pg-operator", "3.1.0"},
-		{"pg-operator", "3.1.1"},
-	}
-
-	for _, c := range cases_v3 {
-		params := &version_service.VersionServiceOperatorParams{
-			OperatorVersion: c.version,
-			Product:         c.product,
-		}
-		params.WithTimeout(2 * time.Second)
-
-		resp, err := cli.VersionService.VersionServiceOperator(params)
-		assert.NoError(t, err)
-
-		assert.Len(t, resp.Payload.Versions, 1)
-		assert.Len(t, resp.Payload.Versions[0].Matrix.Operator, 1)
-		assert.Greater(t, len(resp.Payload.Versions[0].Matrix.Postgresql), 0)
-		assert.Greater(t, len(resp.Payload.Versions[0].Matrix.Pmm), 0)
-		assert.Greater(t, len(resp.Payload.Versions[0].Matrix.Pgbackrest), 0)
-		assert.Greater(t, len(resp.Payload.Versions[0].Matrix.Pgbouncer), 0)
-		assert.Greater(t, len(resp.Payload.Versions[0].Matrix.Pgupgrade), 0)
-
-		if c.version != "3.0.0" {
-			assert.Greater(t, len(resp.Payload.Versions[0].Matrix.LogCollector), 0)
+	case "ps-operator":
+		assert.NotEmpty(t, m.Mysql)
+		assert.NotEmpty(t, m.Pmm)
+		assert.NotEmpty(t, m.Backup)
+		assert.NotEmpty(t, m.Orchestrator)
+		assert.NotEmpty(t, m.Router)
+		if sv.Major() > 1 || (sv.Major() == 1 && sv.Minor() >= 3) {
+			assert.NotEmpty(t, m.LogCollector)
 		} else {
-			assert.Equal(t, 0, len(resp.Payload.Versions[0].Matrix.LogCollector))
-		}
-	}
-}
-
-func TestOperatorRoutePsShouldReturnNotEmptyResponses(t *testing.T) {
-	cli := cli()
-
-	cases := []struct {
-		product string
-		version string
-	}{
-		{"ps-operator", "0.5.0"},
-		{"ps-operator", "0.6.0"},
-		{"ps-operator", "0.7.0"},
-		{"ps-operator", "0.8.0"},
-		{"ps-operator", "0.9.0"},
-		{"ps-operator", "0.10.0"},
-		{"ps-operator", "0.11.0"},
-		{"ps-operator", "0.12.0"},
-		{"ps-operator", "1.0.0"},
-		{"ps-operator", "1.1.0"},
-		{"ps-operator", "1.2.0"},
-		{"ps-operator", "1.3.0"},
-	}
-
-	for _, c := range cases {
-		params := &version_service.VersionServiceOperatorParams{
-			OperatorVersion: c.version,
-			Product:         c.product,
-		}
-		params.WithTimeout(2 * time.Second)
-
-		resp, err := cli.VersionService.VersionServiceOperator(params)
-		assert.NoError(t, err)
-
-		assert.Len(t, resp.Payload.Versions, 1)
-		assert.Len(t, resp.Payload.Versions[0].Matrix.Operator, 1)
-		assert.Greater(t, len(resp.Payload.Versions[0].Matrix.Mysql), 0)
-		assert.Greater(t, len(resp.Payload.Versions[0].Matrix.Pmm), 0)
-		assert.Greater(t, len(resp.Payload.Versions[0].Matrix.Backup), 0)
-		assert.Greater(t, len(resp.Payload.Versions[0].Matrix.Orchestrator), 0)
-		assert.Greater(t, len(resp.Payload.Versions[0].Matrix.Router), 0)
-
-		if c.version == "1.3.0" {
-			assert.Greater(t, len(resp.Payload.Versions[0].Matrix.LogCollector), 0)
-		} else {
-			assert.Equal(t, 0, len(resp.Payload.Versions[0].Matrix.LogCollector))
+			assert.Empty(t, m.LogCollector)
 		}
 	}
 }
 
 func TestOperatorRoutePMMServerShouldReturnNotEmptyResponses(t *testing.T) {
-	cli := cli()
+	c := cli()
 
-	cases := []struct {
-		product string
-		version string
-	}{
-		{"pmm-server", "2.19.0"},
+	params := &version_service.VersionServiceOperatorParams{
+		OperatorVersion: "2.19.0",
+		Product:         "pmm-server",
 	}
+	params.WithTimeout(2 * time.Second)
 
-	for _, c := range cases {
-		params := &version_service.VersionServiceOperatorParams{
-			OperatorVersion: c.version,
-			Product:         c.product,
-		}
-		params.WithTimeout(2 * time.Second)
+	resp, err := c.VersionService.VersionServiceOperator(params)
+	require.NoError(t, err)
 
-		resp, err := cli.VersionService.VersionServiceOperator(params)
-		assert.NoError(t, err)
-
-		assert.Len(t, resp.Payload.Versions, 1)
-		assert.Len(t, resp.Payload.Versions[0].Matrix.PxcOperator, 1)
-		assert.Len(t, resp.Payload.Versions[0].Matrix.PsmdbOperator, 1)
-	}
+	require.Len(t, resp.Payload.Versions, 1)
+	assert.Len(t, resp.Payload.Versions[0].Matrix.PxcOperator, 1)
+	assert.Len(t, resp.Payload.Versions[0].Matrix.PsmdbOperator, 1)
 }

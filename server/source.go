@@ -19,12 +19,18 @@ var data = map[string][]byte{}
 var deps = map[string][]byte{}
 
 func init() {
-	files, err := os.ReadDir("./sources")
-	if err != nil {
+	if err := loadSources("./sources"); err != nil {
 		if errors.Is(err, os.ErrNotExist) {
 			return
 		}
 		log.Fatal(err)
+	}
+}
+
+func loadSources(dir string) error {
+	files, err := os.ReadDir(dir)
+	if err != nil {
+		return err
 	}
 	for _, file := range files {
 		if file.IsDir() {
@@ -32,9 +38,9 @@ func init() {
 		}
 
 		fname := file.Name()
-		content, err := os.ReadFile(path.Join("./sources", fname))
+		content, err := os.ReadFile(path.Join(dir, fname))
 		if err != nil {
-			log.Fatalf("failed to read source file: %v", err)
+			return fmt.Errorf("failed to read source file: %w", err)
 		}
 
 		if strings.HasSuffix(fname, ".dep.json") {
@@ -44,6 +50,7 @@ func init() {
 
 		data[fname] = content
 	}
+	return nil
 }
 
 func operatorData(product string) (*pbVersion.ProductResponse, error) {
