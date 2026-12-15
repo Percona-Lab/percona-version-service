@@ -37,7 +37,7 @@ func TestApplyShouldReturnJustOneVersion(t *testing.T) {
 
 	psmdbParams := &version_service.VersionServiceApplyParams{
 		Apply:           "latest",
-		OperatorVersion: "1.23.1",
+		OperatorVersion: "1.24.0",
 		Product:         "psmdb-operator",
 	}
 	psmdbParams.WithTimeout(2 * time.Second)
@@ -48,7 +48,7 @@ func TestApplyShouldReturnJustOneVersion(t *testing.T) {
 	assert.Len(t, psmdbResp.Payload.Versions, 1)
 	assert.Len(t, psmdbResp.Payload.Versions[0].Matrix.Mongod, 1)
 	assert.Len(t, psmdbResp.Payload.Versions[0].Matrix.Backup, 1)
-	assert.Len(t, psmdbResp.Payload.Versions[0].Matrix.Pmm, 2)
+	assert.Len(t, psmdbResp.Payload.Versions[0].Matrix.Pmm, 1)
 	assert.Len(t, psmdbResp.Payload.Versions[0].Matrix.LogCollector, 1)
 	assert.Len(t, psmdbResp.Payload.Versions[0].Matrix.Operator, 1)
 
@@ -120,12 +120,12 @@ func TestApplyPsmdbShouldReturnSameMajorVersion(t *testing.T) {
 
 	psmdbParams := &version_service.VersionServiceApplyParams{
 		Apply:           "latest",
-		OperatorVersion: "1.23.1",
+		OperatorVersion: "1.24.0",
 		Product:         "psmdb-operator",
 	}
 	psmdbParams.WithTimeout(2 * time.Second)
 
-	for _, v := range []string{"8.0", "7.0", "6.0"} {
+	for _, v := range []string{"8.3", "8.0", "7.0"} {
 		psmdbParams.DatabaseVersion = &v
 		psmdbResp, err := cli.VersionService.VersionServiceApply(psmdbParams)
 		assert.NoError(t, err)
@@ -486,6 +486,7 @@ func TestApplyPsmdbReturnedVersions(t *testing.T) {
 	v60 := "6.0"
 	v70 := "7.0"
 	v80 := "8.0"
+	v83 := "8.3"
 
 	cases := []struct {
 		apply     string
@@ -494,6 +495,7 @@ func TestApplyPsmdbReturnedVersions(t *testing.T) {
 		version   string
 	}{
 		// test latest
+		{"latest", "1.24.0", nil, "8.3.17-5"},
 		{"latest", "1.23.1", nil, "8.0.32-14"},
 		{"latest", "1.23.0", nil, "8.0.26-11"},
 		{"latest", "1.22.0", nil, "8.0.19-7"},
@@ -520,6 +522,8 @@ func TestApplyPsmdbReturnedVersions(t *testing.T) {
 		{"latest", "1.7.0", nil, "4.4.3-5"},
 		{"latest", "1.6.0", nil, "4.4.2-4"},
 		{"latest", "1.5.0", nil, "4.2.8-8"},
+		{"latest", "1.24.0", &v83, "8.3.17-5"},
+		{"latest", "1.24.0", &v80, "8.0.38-16"},
 		{"latest", "1.23.1", &v80, "8.0.32-14"},
 		{"latest", "1.23.0", &v80, "8.0.26-11"},
 		{"latest", "1.22.0", &v80, "8.0.19-7"},
@@ -530,6 +534,7 @@ func TestApplyPsmdbReturnedVersions(t *testing.T) {
 		{"latest", "1.20.0", &v80, "8.0.8-3"},
 		{"latest", "1.19.1", &v80, "8.0.4-1"},
 		{"latest", "1.19.0", &v80, "8.0.4-1"},
+		{"latest", "1.24.0", &v70, "7.0.48-25"},
 		{"latest", "1.23.1", &v70, "7.0.43-23"},
 		{"latest", "1.23.0", &v70, "7.0.37-20"},
 		{"latest", "1.22.0", &v70, "7.0.30-16"},
@@ -601,6 +606,7 @@ func TestApplyPsmdbReturnedVersions(t *testing.T) {
 		{"latest", "1.5.0", &v36, "3.6.19-7.0"},
 
 		// test recommended
+		{"recommended", "1.24.0", nil, "8.3.17-5"},
 		{"recommended", "1.23.1", nil, "8.0.32-14"},
 		{"recommended", "1.23.0", nil, "8.0.26-11"},
 		{"recommended", "1.22.0", nil, "8.0.19-7"},
@@ -627,12 +633,15 @@ func TestApplyPsmdbReturnedVersions(t *testing.T) {
 		{"recommended", "1.7.0", nil, "4.4.3-5"},
 		{"recommended", "1.6.0", nil, "4.4.2-4"},
 		{"recommended", "1.5.0", nil, "4.2.8-8"},
+		{"recommended", "1.24.0", &v83, "8.3.17-5"},
+		{"recommended", "1.24.0", &v80, "8.0.38-16"},
 		{"recommended", "1.23.1", &v80, "8.0.32-14"},
 		{"recommended", "1.23.0", &v80, "8.0.26-11"},
 		{"recommended", "1.22.0", &v80, "8.0.19-7"},
 		{"recommended", "1.21.2", &v80, "8.0.17-6"},
 		{"recommended", "1.21.1", &v80, "8.0.12-4"},
 		{"recommended", "1.21.0", &v80, "8.0.12-4"},
+		{"recommended", "1.24.0", &v70, "7.0.48-25"},
 		{"recommended", "1.23.1", &v70, "7.0.43-23"},
 		{"recommended", "1.23.0", &v70, "7.0.37-20"},
 		{"recommended", "1.22.0", &v70, "7.0.30-16"},
@@ -704,6 +713,8 @@ func TestApplyPsmdbReturnedVersions(t *testing.T) {
 		{"recommended", "1.5.0", &v36, "3.6.19-7.0"},
 
 		// test exact
+		{"8.3.17-5", "1.24.0", nil, "8.3.17-5"},
+		{"8.0.38-16", "1.24.0", nil, "8.0.38-16"},
 		{"8.0.32-14", "1.23.1", nil, "8.0.32-14"},
 		{"8.0.26-11", "1.23.0", nil, "8.0.26-11"},
 		{"8.0.19-7", "1.22.0", nil, "8.0.19-7"},
@@ -714,6 +725,7 @@ func TestApplyPsmdbReturnedVersions(t *testing.T) {
 		{"8.0.8-3", "1.20.0", nil, "8.0.8-3"},
 		{"8.0.4-1", "1.19.1", nil, "8.0.4-1"},
 		{"8.0.4-1", "1.19.0", nil, "8.0.4-1"},
+		{"7.0.48-25", "1.24.0", nil, "7.0.48-25"},
 		{"7.0.43-23", "1.23.1", nil, "7.0.43-23"},
 		{"7.0.37-20", "1.23.0", nil, "7.0.37-20"},
 		{"7.0.30-16", "1.22.0", nil, "7.0.30-16"},
@@ -789,6 +801,8 @@ func TestApplyPsmdbReturnedVersions(t *testing.T) {
 		{"3.6.18-5.0", "1.5.0", nil, "3.6.18-5.0"},
 
 		//test with suffix
+		{"8.3-latest", "1.24.0", nil, "8.3.17-5"},
+		{"8.0-latest", "1.24.0", nil, "8.0.38-16"},
 		{"8.0-latest", "1.23.1", nil, "8.0.32-14"},
 		{"8.0-latest", "1.23.0", nil, "8.0.26-11"},
 		{"8.0-latest", "1.22.0", nil, "8.0.19-7"},
@@ -799,6 +813,7 @@ func TestApplyPsmdbReturnedVersions(t *testing.T) {
 		{"8.0-latest", "1.20.0", nil, "8.0.8-3"},
 		{"8.0-latest", "1.19.1", nil, "8.0.4-1"},
 		{"8.0-latest", "1.19.0", nil, "8.0.4-1"},
+		{"7.0-latest", "1.24.0", nil, "7.0.48-25"},
 		{"7.0-latest", "1.23.1", nil, "7.0.43-23"},
 		{"7.0-latest", "1.23.0", nil, "7.0.37-20"},
 		{"7.0-latest", "1.22.0", nil, "7.0.30-16"},
@@ -873,12 +888,15 @@ func TestApplyPsmdbReturnedVersions(t *testing.T) {
 		{"3.6-latest", "1.6.0", nil, "3.6.21-10.0"},
 		{"3.6-latest", "1.5.0", nil, "3.6.19-7.0"},
 
+		{"8.3-recommended", "1.24.0", nil, "8.3.17-5"},
+		{"8.0-recommended", "1.24.0", nil, "8.0.38-16"},
 		{"8.0-recommended", "1.23.1", nil, "8.0.32-14"},
 		{"8.0-recommended", "1.23.0", nil, "8.0.26-11"},
 		{"8.0-recommended", "1.22.0", nil, "8.0.19-7"},
 		{"8.0-recommended", "1.21.2", nil, "8.0.17-6"},
 		{"8.0-recommended", "1.21.1", nil, "8.0.12-4"},
 		{"8.0-recommended", "1.21.0", nil, "8.0.12-4"},
+		{"7.0-recommended", "1.24.0", nil, "7.0.48-25"},
 		{"7.0-recommended", "1.23.1", nil, "7.0.43-23"},
 		{"7.0-recommended", "1.23.0", nil, "7.0.37-20"},
 		{"7.0-recommended", "1.22.0", nil, "7.0.30-16"},
