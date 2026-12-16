@@ -1,0 +1,6 @@
+version: 3.12.0
+imageInfo:
+  image_path: "percona/pmm-server:3.12.0"
+  image_hash: "sha256:ef671eae0e060198babc1b58cde89ac94d82fb3db7c31f6b7b9823ca8b243e91"
+  image_release_timestamp: "2026-12-16T09:50:56.399859Z"
+  status: "available"
